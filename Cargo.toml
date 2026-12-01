@@ -1,0 +1,29 @@
+[workspace]
+members = [
+    ".",
+    "crates/aec-ffi-core",
+    "crates/aec-capi",
+    "crates/sz-capi",
+]
+resolver = "2"
+
+[workspace.package]
+version = "1.1.8"
+edition = "2021"
+license-file = "LICENSE.txt"
+description = "Adaptive Entropy Coding library (CCSDS 121.0-B-3) rewritten in Rust with drop-in C/SZIP API"
+
+[package]
+name = "libaec-rs"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description.workspace = true
+
+[lib]
+name = "libaec_rs"
+path = "src/lib.rs"
+
+[[bin]]
+name = "graec"
+path = "src/bin/graec.rs"

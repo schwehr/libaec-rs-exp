@@ -1,0 +1,13 @@
+[package]
+name = "aec-ffi-core"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Shared C ABI implementation core for libaec and libsz"
+
+[lib]
+name = "aec_ffi_core"
+crate-type = ["rlib"]
+
+[dependencies]
+libaec-rs = { path = "../.." }

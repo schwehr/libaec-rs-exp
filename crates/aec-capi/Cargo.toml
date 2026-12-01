@@ -1,0 +1,13 @@
+[package]
+name = "aec-capi"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+description = "Drop-in C ABI shared and static library for libaec"
+
+[lib]
+name = "aec"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+aec-ffi-core = { path = "../aec-ffi-core" }

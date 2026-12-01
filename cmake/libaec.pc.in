@@ -1,0 +1,11 @@
+prefix=@PREFIX@
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib
+includedir=${prefix}/include
+
+Name: libaec
+Description: Adaptive Entropy Coding library (Rust drop-in C ABI)
+Version: 1.1.8
+Libs: -L${libdir} -laec
+Libs.private: -lgcc_s -lutil -lrt -lpthread -lm -ldl
+Cflags: -I${includedir}
