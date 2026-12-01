@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust (fmt, clippy, test)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --workspace
+
+  coverage:
+    name: Coverage (>= 99%)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools
+
+      - name: Run coverage check
+        run: ./scripts/coverage.sh
+
+  c-compat:
+    name: C ABI, HDF5, ecCodes & CMake Compatibility
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential \
+            ca-certificates \
+            cmake \
+            git \
+            libaec-dev \
+            libhdf5-dev \
+            pkg-config
+
+      - name: Clone upstream libaec v1.1.8 test sources
+        run: |
+          git clone --depth 1 --branch v1.1.8 \
+            https://gitlab.dkrz.de/dkrz-sw/libaec.git \
+            "${{ runner.temp }}/libaec-upstream"
+
+      - name: Run C compatibility suite
+        env:
+          LIBAEC_UPSTREAM_DIR: ${{ runner.temp }}/libaec-upstream
+        run: ./scripts/test_c_compat.sh

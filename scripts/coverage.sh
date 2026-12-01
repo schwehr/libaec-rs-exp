@@ -5,6 +5,27 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 COV_DIR="${ROOT_DIR}/target/coverage"
 BUILD_DIR="${ROOT_DIR}/target/coverage-build"
 
+HOST_TRIPLE="$(rustc -vV | awk '/^host: /{print $2}')"
+RUST_LLVM_BIN="$(rustc --print sysroot)/lib/rustlib/${HOST_TRIPLE}/bin"
+
+find_llvm_tool() {
+    local name="$1"
+    local legacy="$2"
+    if [[ -x "${RUST_LLVM_BIN}/${name}" ]]; then
+        echo "${RUST_LLVM_BIN}/${name}"
+    elif command -v "${legacy}" >/dev/null 2>&1; then
+        command -v "${legacy}"
+    elif command -v "${name}" >/dev/null 2>&1; then
+        command -v "${name}"
+    else
+        echo "ERROR: Could not find ${name} or ${legacy}. Install rustup component 'llvm-tools'." >&2
+        exit 1
+    fi
+}
+
+LLVM_PROFDATA="${LLVM_PROFDATA:-$(find_llvm_tool llvm-profdata llvm-profdata-22)}"
+LLVM_COV="${LLVM_COV:-$(find_llvm_tool llvm-cov llvm-cov-22)}"
+
 rm -rf "${COV_DIR}"
 mkdir -p "${COV_DIR}"
 
@@ -15,7 +36,7 @@ export LLVM_PROFILE_FILE="${COV_DIR}/libaec-%p-%m.profraw"
 cargo test --manifest-path "${ROOT_DIR}/Cargo.toml" --workspace --target-dir "${BUILD_DIR}"
 
 PROFDATA="${COV_DIR}/libaec.profdata"
-llvm-profdata-22 merge -sparse "${COV_DIR}/"*.profraw -o "${PROFDATA}"
+"${LLVM_PROFDATA}" merge -sparse "${COV_DIR}/"*.profraw -o "${PROFDATA}"
 
 OBJECTS=()
 while IFS= read -r exe; do
@@ -52,7 +73,7 @@ done
 
 IGNORE_RE='(/.cargo|/rustc|/tests/|build\.rs)'
 
-REPORT="$(llvm-cov-22 report \
+REPORT="$("${LLVM_COV}" report \
     --instr-profile="${PROFDATA}" \
     --ignore-filename-regex="${IGNORE_RE}" \
     "${OBJ_ARGS[@]}")"
@@ -60,7 +81,7 @@ REPORT="$(llvm-cov-22 report \
 echo "${REPORT}"
 
 if [[ "${SHOW_UNCOVERED:-0}" == "1" ]]; then
-    llvm-cov-22 show \
+    "${LLVM_COV}" show \
         --instr-profile="${PROFDATA}" \
         --ignore-filename-regex="${IGNORE_RE}" \
         "${OBJ_ARGS[@]}" \
